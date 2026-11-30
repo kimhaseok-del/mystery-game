@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <!-- 휴대전화 화면 폭에 맞춰 보이도록 하는 설정 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>23:40</title>
+
+  <!-- ===================== CSS (디자인) ===================== -->
+  <style>
+    /* 1. 기본 설정: 여백 초기화 */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    /* 2. 페이지 전체: 어두운 배경, 가운데 정렬 */
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 30%, #1a1a22 0%, #08080b 70%);
+      color: #d8d8dc;
+      font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      line-height: 1.7;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    /* 3. 게임 화면을 감싸는 상자 */
+    .game {
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+    }
+
+    /* 4. 제목 '23:40': 크고, 붉게, 깜빡이는 시계처럼 */
+    .title {
+      font-family: "Courier New", monospace;
+      font-size: clamp(3.5rem, 18vw, 5.5rem);
+      font-weight: bold;
+      letter-spacing: 0.08em;
+      color: #c8102e;
+      text-shadow: 0 0 12px rgba(200, 16, 46, 0.6), 0 0 30px rgba(200, 16, 46, 0.3);
+      animation: flicker 4s infinite;
+    }
+
+    /* 제목 아래 작은 문장 */
+    .tagline {
+      font-size: 0.95rem;
+      color: #9a9aa5;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: #6b6b75;
+      letter-spacing: 0.3em;
+      margin-bottom: 40px;
+    }
+
+    /* 5. 이야기 문장 */
+    .story {
+      text-align: left;
+      font-size: 1.05rem;
+      margin-bottom: 28px;
+    }
+
+    .story p {
+      margin-bottom: 14px;
+    }
+
+    /* 6. 휴대전화 문자메시지 모양의 상자 */
+    .message {
+      background: #15151b;
+      border: 1px solid #2a2a33;
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin: 8px 0 28px;
+      text-align: left;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+    }
+
+    .message-from {
+      font-size: 0.8rem;
+      color: #8a8a95;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .message-text {
+      font-size: 1.15rem;
+      font-weight: bold;
+      color: #f2f2f2;
+    }
+
+    /* 7. 문밖에서 들리는 목소리: 흔들리는 효과 */
+    .voice {
+      font-style: italic;
+      color: #e05a6a;
+      display: inline-block;
+      animation: shake 3s infinite;
+    }
+
+    /* 8. 선택지 버튼 */
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .choice {
+      width: 100%;
+      padding: 18px 20px;
+      font-size: 1.05rem;
+      font-family: inherit;
+      color: #d8d8dc;
+      background: transparent;
+      border: 1px solid #3a3a45;
+      border-radius: 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.3s, background 0.3s, color 0.3s;
+    }
+
+    .choice span {
+      color: #c8102e;
+      font-weight: bold;
+      margin-right: 10px;
+    }
+
+    /* 마우스를 올리거나 손가락으로 누를 때 */
+    .choice:hover,
+    .choice:focus {
+      border-color: #c8102e;
+      background: rgba(200, 16, 46, 0.08);
+      color: #ffffff;
+      outline: none;
+    }
+
+    /* 9. 애니메이션 정의 */
+    @keyframes flicker {
+      0%, 92%, 100% { opacity: 1; }
+      93% { opacity: 0.3; }
+      95% { opacity: 1; }
+      97% { opacity: 0.5; }
+    }
+
+    @keyframes shake {
+      0%, 90%, 100% { transform: translateX(0); }
+      92% { transform: translateX(-2px); }
+      94% { transform: translateX(2px); }
+      96% { transform: translateX(-1px); }
+    }
+
+    /* 10. 장면(scene): 한 번에 하나만 보이게 한다 */
+    .scene {
+      animation: fadeIn 0.8s ease;
+    }
+
+    /* hidden 클래스가 붙은 장면은 숨긴다 (JavaScript가 붙였다 뗐다 함) */
+    .hidden {
+      display: none;
+    }
+
+    /* 장면 이름표 (예: CALLING, FRONT DOOR) */
+    .scene-label {
+      font-family: "Courier New", monospace;
+      font-size: 0.8rem;
+      color: #c8102e;
+      letter-spacing: 0.3em;
+      text-align: left;
+      margin-bottom: 18px;
+    }
+
+    /* 통화 기록 목록 */
+    .call-log {
+      list-style: none;
+    }
+
+    .call-log li {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid #22222a;
+      font-size: 0.95rem;
+    }
+
+    .call-log li:last-child {
+      border-bottom: none;
+    }
+
+    /* 내일 날짜의 기록: 붉게 강조 */
+    .call-log .future {
+      color: #e05a6a;
+      font-weight: bold;
+    }
+
+    /* 문틈 아래로 새어 드는 빛과 그림자 */
+    .door-gap {
+      height: 10px;
+      margin: 8px 0 24px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #f0e6c8 0%, #f0e6c8 35%, #08080b 42%, #08080b 58%, #f0e6c8 65%, #f0e6c8 100%);
+      opacity: 0.55;
+      animation: shadowMove 5s infinite;
+    }
+
+    /* 결말 표시 */
+    .ending-title {
+      font-family: "Courier New", monospace;
+      font-size: 1.1rem;
+      letter-spacing: 0.3em;
+      color: #c8102e;
+      margin: 12px 0 24px;
+      text-shadow: 0 0 10px rgba(200, 16, 46, 0.5);
+    }
+
+    /* 다시 시작 버튼은 글자를 가운데로 */
+    .choice.restart {
+      text-align: center;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes shadowMove {
+      0%, 100% { background-position: 0 0; }
+      50% { background-position: 6px 0; }
+    }
+
+    /* 11. 움직임을 줄이도록 설정한 사용자를 위한 배려 */
+    @media (prefers-reduced-motion: reduce) {
+      .title, .voice, .scene, .door-gap { animation: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ===================== HTML (내용과 구조) ===================== -->
+  <main class="game">
+
+    <!-- 제목 -->
+    <h1 class="title">23:40</h1>
+    <p class="tagline">누가 내 이름으로 문자를 보냈을까?</p>
+    <p class="subtitle">선택형 미스터리</p>
+
+    <!-- ========== 장면 0: 시작 화면 (DAY 2 내용 그대로) ========== -->
+    <div class="scene" id="scene-start">
+
+    <!-- 이야기 도입부 -->
+    <section class="story">
+      <p>늦은 밤. 방 안은 조용하다.</p>
+      <p>휴대전화가 짧게 진동한다. 화면에 뜬 발신자 이름은&nbsp;— <strong>나</strong>.</p>
+
+      <!-- 문자메시지 -->
+      <div class="message">
+        <div class="message-from">
+          <span>발신: 나</span>
+          <span>23:40</span>
+        </div>
+        <p class="message-text">오늘 밤, 절대 문을 열지 마.</p>
+      </div>
+
+      <p>그 순간, 현관문 밖에서 목소리가 들린다.</p>
+      <p>익숙한 목소리. 매일 듣는 목소리.</p>
+      <p><span class="voice">“…문 좀 열어 줘. 나야.”</span></p>
+      <p>그건, <strong>내 목소리</strong>였다.</p>
+    </section>
+
+    <!-- 선택지: id를 붙여서 JavaScript가 버튼을 찾을 수 있게 함 -->
+    <div class="choices">
+      <button class="choice" type="button" id="btn-a"><span>A</span>발신 번호로 전화를 건다.</button>
+      <button class="choice" type="button" id="btn-b"><span>B</span>현관문으로 다가간다.</button>
+    </div>
+
+    </div>
+
+    <!-- ========== 장면 A: 전화 통화 ========== -->
+    <div class="scene hidden" id="scene-a">
+      <p class="scene-label">CALLING · 나</p>
+      <section class="story">
+        <p>떨리는 손가락으로 발신 번호를 누른다.</p>
+        <p>신호음이 한 번, 두 번… 그리고 누군가 전화를 받는다.</p>
+        <p>숨소리. 그리고, 아주 익숙한 목소리.</p>
+        <p><span class="voice">“…받았구나. 그럼 이미 늦었어.”</span></p>
+        <p>전화기 너머에서 들리는 건 분명 <strong>내 목소리</strong>다.</p>
+        <p>문밖의 목소리와 수화기 속 목소리. 둘 중 하나는 내가 아니다.</p>
+      </section>
+      <div class="choices">
+        <button class="choice" type="button" id="btn-a-next"><span>▶</span>전화를 끊고 통화 기록을 확인한다.</button>
+      </div>
+    </div>
+
+    <!-- ========== 결말 A: 내일의 통화 ========== -->
+    <div class="scene hidden" id="ending-a">
+      <p class="scene-label">CALL LOG</p>
+      <section class="story">
+        <p>통화가 뚝 끊겼다. 화면을 내려 통화 기록을 연다.</p>
+        <div class="message">
+          <div class="message-from">
+            <span>최근 통화</span>
+            <span>상대: 나</span>
+          </div>
+          <ul class="call-log">
+            <li><span>오늘</span><span>23:41 · 0분 12초</span></li>
+            <li class="future"><span>내일</span><span>23:40 · 0분 12초</span></li>
+          </ul>
+        </div>
+        <p>방금 건 전화 바로 아래, <strong>아직 오지 않은 날짜</strong>의 기록이 남아 있다.</p>
+        <p>내일 밤 23시 40분. 나는 누군가에게 전화를 건다.</p>
+        <p>그리고 아마, 똑같은 말을 하겠지.</p>
+        <p><span class="voice">“…받았구나. 그럼 이미 늦었어.”</span></p>
+      </section>
+      <p class="ending-title">ENDING A · 내일의 통화</p>
+      <div class="choices">
+        <button class="choice restart" type="button">처음부터 다시 시작</button>
+      </div>
+    </div>
+
+    <!-- ========== 장면 B: 현관문 ========== -->
+    <div class="scene hidden" id="scene-b">
+      <p class="scene-label">FRONT DOOR</p>
+      <section class="story">
+        <p>소리를 죽이고 현관문 앞으로 걸어간다.</p>
+        <p>목소리는 멈췄다. 대신 문틈 아래로 복도 불빛이 새어 들어온다.</p>
+        <div class="door-gap" aria-hidden="true"></div>
+        <p>그 빛 한가운데, 그림자 하나가 서 있다.</p>
+        <p>어깨 높이, 고개를 기울이는 버릇, 발끝의 방향까지.</p>
+        <p>그 그림자는 <strong>나와 똑같다</strong>.</p>
+      </section>
+      <div class="choices">
+        <button class="choice" type="button" id="btn-b-next"><span>▶</span>도어스코프에 눈을 가져다 댄다.</button>
+      </div>
+    </div>
+
+    <!-- ========== 결말 B: 문 밖의 나 ========== -->
+    <div class="scene hidden" id="ending-b">
+      <p class="scene-label">THE OTHER SIDE</p>
+      <section class="story">
+        <p>작은 렌즈 너머, 복도에 선 사람과 눈이 마주친다.</p>
+        <p>지친 얼굴. 젖은 머리. 손에 쥔 휴대전화 화면에는 <strong>23:40</strong>.</p>
+        <p>그 순간 알게 된다. 저 사람은 오늘 하루를 전부 기억하고 있다는 걸.</p>
+        <p>그리고 나는… 이 방에서 눈을 뜬 기억밖에 없다는 걸.</p>
+        <p><span class="voice">“…제발 열어 줘. 거기 있는 건 내가 아니야.”</span></p>
+        <p>문 밖에 있는 사람이 <strong>진짜 나</strong>였다.</p>
+        <p>그렇다면 문 안쪽에 서 있는 나는, 대체 누구일까.</p>
+      </section>
+      <p class="ending-title">ENDING B · 문 밖의 나</p>
+      <div class="choices">
+        <button class="choice restart" type="button">처음부터 다시 시작</button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ===================== JavaScript (동작) ===================== -->
+  <script>
+    // 1. 화면에 있는 모든 장면(class="scene")을 한꺼번에 가져온다.
+    const scenes = document.querySelectorAll(".scene");
+
+    // 2. 함수: 원하는 장면 하나만 보여 주고, 나머지는 숨긴다.
+    //    sceneId 자리에는 "scene-start", "scene-a" 같은 id가 들어온다.
+    function showScene(sceneId) {
+      scenes.forEach(function (scene) {
+        // 조건문: 지금 살펴보는 장면이 보여 줄 장면인가?
+        if (scene.id === sceneId) {
+          scene.classList.remove("hidden");   // 맞으면 → 보이게
+        } else {
+          scene.classList.add("hidden");      // 아니면 → 숨기기
+        }
+      });
+
+      // 새 장면은 맨 위부터 읽도록 화면을 위로 올린다.
+      window.scrollTo(0, 0);
+    }
+
+    // 3. 함수: 처음 선택지(A 또는 B)에 따라 갈 장면을 정한다.
+    function choose(choice) {
+      if (choice === "A") {
+        showScene("scene-a");      // 전화 통화 장면
+      } else if (choice === "B") {
+        showScene("scene-b");      // 현관문 장면
+      }
+    }
+
+    // 4. 이벤트: 버튼이 "클릭"되면 실행할 일을 미리 연결해 둔다.
+    document.getElementById("btn-a").addEventListener("click", function () {
+      choose("A");
+    });
+
+    document.getElementById("btn-b").addEventListener("click", function () {
+      choose("B");
+    });
+
+    document.getElementById("btn-a-next").addEventListener("click", function () {
+      showScene("ending-a");       // 결말 A: 내일 날짜의 통화 기록
+    });
+
+    document.getElementById("btn-b-next").addEventListener("click", function () {
+      showScene("ending-b");       // 결말 B: 문 밖의 사람이 진짜 나
+    });
+
+    // 5. "처음부터 다시 시작" 버튼은 결말마다 하나씩, 모두 두 개다.
+    //    전부 찾아서 똑같이 시작 화면으로 돌아가게 연결한다.
+    document.querySelectorAll(".restart").forEach(function (button) {
+      button.addEventListener("click", function () {
+        showScene("scene-start");
+      });
+    });
+  </script>
+</body>
+</html>
